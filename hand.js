@@ -59,4 +59,4 @@ function stroke(p){
   pmsg(P.mode==='trace'?'描完了。点“默写”试试不看能不能写。':good?'写对了，记住了。':'写完了。错了几笔，再默写一次会更牢。')}
 const noteHand=(ch,ok)=>{const e=S.h[ch]||{n:0};S.h[ch]={n:ok?e.n+1:Math.max(0,e.n-1),t:Date.now()}};
 function padAct(k){if(!P)return;if(k==='help'){P.help++;hint(P.i,1)}else startPad(k==='again'?P.mode:k)}
-const handSheet=ch=>sheet(`<div class="dh"><h2>写 <span class="jp" lang="ja">${ch}</span></h2><button data-act="close">关闭</button></div><div class="db">${G[ch]||AUDIO[toH(ch)]?`<div class="ctr">${sayBtn(ch)}</div>`:''}<div id="pad" data-ch="${ch}" data-mode="watch"></div><p class="soft small">写过 ${S.h[ch]?.n||0} 次对的。笔顺资料来自 KanjiVG。</p></div>`,true);
+const handSheet=ch=>sheet(`<div class="dh"><h2>写 <span class="jp" lang="ja">${ch}</span></h2><button data-act="close">关闭</button></div><div class="db">${G[ch]||AUDIO[toH(ch)]?`<div class="ctr">${sayBtn(ch)}</div>`:''}<div id="pad" data-ch="${ch}" data-mode="watch"></div><p class="soft small">写过 ${S.h[ch]?.n||0} 次对的。笔顺资料来自 KanjiVG。</p></div>`,()=>handSheet(ch));

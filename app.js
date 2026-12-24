@@ -83,7 +83,9 @@ const player=$('#player');let lit=null,turn=0;
 const packs={},urls={};
 const pack=n=>packs[n]||(packs[n]=OFF.audio(n).then(o=>packs[n].data=o).catch(e=>{delete packs[n];throw e}));
 const url=(k,o,n)=>urls[n+k]||(urls[n+k]=URL.createObjectURL(new Blob([Uint8Array.from(atob(o[k]),c=>c.charCodeAt(0))],{type:'audio/mpeg'})));
-const unlight=()=>{lit?.classList.remove('on');lit=null};
+const unlight=()=>{lit?.classList.remove('on','ld');lit=null};
+/* 第一次听要先取录音：按钮变淡，久一点就说一声 */
+const fetching=async(n,b)=>{b?.classList.add('ld');const t=setTimeout(()=>toast('正在取录音，稍等一下。'),1200);try{return await pack(n)}finally{clearTimeout(t);b?.classList.remove('ld')}};
 player.onended=unlight;
 let stopSeq=()=>{};
 const hush=()=>{turn++;stopSeq();player.pause();player.onended=unlight;unlight()};
@@ -93,9 +95,9 @@ async function say(t,btn,slow){
   const k=toH(t),me=++turn;stopSeq();unlight();lit=btn||null;lit?.classList.add('on');
   try{
     let o=packs[n]?.data;
-    if(!o){player.load();o=await pack(n);if(me!==turn)return} // 点击时先唤醒播放器，等录音到了再放
+    if(!o){player.load();o=await fetching(n,btn);if(me!==turn)return} // 点击时先唤醒播放器，等录音到了再放
     player.onended=unlight;player.src=url(k,o,n);await player.play();
-  }catch(e){if(me!==turn||e.name==='AbortError')return;unlight();if(btn)btn.textContent=e.name==='NotAllowedError'?'再点一次播放':'没放出来，点击重试'}}
+  }catch(e){if(me!==turn||e.name==='AbortError')return;unlight();toast(e.name==='NotAllowedError'?'再点一次就能播放。':'没放出来，联网后再点一次。')}}
 const today=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY)%LINES.length};
 setTimeout(()=>['k0',...new Set(Object.values(AUDIO).filter(n=>n[0]==='w')),file(plain(LINES[today()][0]))].reduce((p,n)=>p.then(()=>pack(n)).catch(()=>{}),Promise.resolve()),300);
 const sayBtn=(t,n='听发音')=>file(t)?`<span class="sb"><button class="say" data-say="${esc(t)}">${n}</button>${file(t)[0]==='k'?'':`<button class="say" data-say="${esc(t)}" data-slow="1">慢速</button>`}</span>`:'';
@@ -107,19 +109,19 @@ const hasClip=id=>!!PACKS[clipAt(id)[0]];
 async function clip(id,btn){
   const [n,ks]=clipAt(id),me=++turn;stopSeq();player.pause();unlight();if(!PACKS[n])return;lit=btn||null;lit?.classList.add('on');
   try{
-    let o=packs[n]?.data;if(!o){player.load();o=await pack(n);if(me!==turn)return}
+    let o=packs[n]?.data;if(!o){player.load();o=await fetching(n,btn);if(me!==turn)return}
     for(const k of ks||Object.keys(o).sort((a,b)=>isNaN(a)-isNaN(b)||a-b)){
       if(!o[k])continue;
       player.src=urls[n+k]||(urls[n+k]=URL.createObjectURL(new Blob([o[k]],{type:'audio/mpeg'})));
       const end=new Promise(r=>{player.onended=()=>r(1);stopSeq=()=>r(0)});await player.play();
       if(!await end||me!==turn)return;if(!ks)await new Promise(r=>setTimeout(r,320));if(me!==turn)return}
     unlight()
-  }catch(e){if(me!==turn||e.name==='AbortError')return;unlight();if(btn)btn.textContent=e.name==='NotAllowedError'?'再点一次播放':'没放出来，点击重试'}
+  }catch(e){if(me!==turn||e.name==='AbortError')return;unlight();toast(e.name==='NotAllowedError'?'再点一次就能播放。':'没放出来，联网后再点一次。')}
   finally{if(me===turn)player.onended=unlight}}
-const clipBtn=(id,n='听发音',c='')=>hasClip(id)?`<button class="say ${c}" data-say="@${id}">${n}</button>`:'';
+const clipBtn=(id,n='听发音',c='')=>hasClip(id)?`<button class="say ${c} ${n==='听'?'ico':''}" data-say="@${id}" ${n==='听'?'aria-label="听发音">':'>'+n}</button>`:'';
 
 /* ---------- 页面 ---------- */
-let tab='street',pick=false,ses=null,fresh=[],picks=null,page=null;
+let tab='street',ses=null,fresh=[],picks=null,page=null;
 const TABS={street:()=>street(),course:()=>course(),drill:()=>drill(),dict:()=>dict(),me:()=>me()};
 /* page 是标签页里面的下一层：{p:名字, …参数}，back 是返回去哪 */
 function render(){
@@ -130,7 +132,7 @@ function render(){
   app.innerHTML=page?PAGES[page.p](page):TABS[tab]();
   if(!page&&tab==='street'){const i=fresh.length?fresh[0]:nextShop();const s=$('.street'),el=s.children[i];if(el)s.scrollLeft=el.offsetLeft-18;fresh=[]}
   after()}
-const go=(t,p=null)=>{hush();stopMic();tab=t;page=p;if(p?.p!=='chart')pick=false;render();scrollTo(0,0)};
+const go=(t,p=null)=>{hush();stopMic();tab=t;page=p;if(p?.p!=='chart'){cm='look';dk=null}render();scrollTo(0,0)};
 const open=p=>go(tab,{...p,back:page});
 const back=()=>go(tab,page?.back||null);
 const head=(t,x='')=>`<div class="hd"><button class="txt" data-act="back">‹ 返回</button><h1>${t}</h1>${x}</div>`;
@@ -147,10 +149,10 @@ function street(){
     <span class="up"><i></i><i></i></span><span class="board sign" lang="ja"><span>${spell(s[0])}</span></span><span class="aw" style="display:block"></span>
     <span class="front" style="display:block"><svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMax meet">${s[5]}</svg>${on&&!fresh.includes(i)?'':`<span class="shut">${on?'':`<span>还差 ${m.length} 个<br><em class="${m.every(x=>U[x])?'ja':''}" lang="${m.every(x=>U[x])?'ja':'zh'}">${m.slice(0,3).map(x=>U[x]?U[x].h:label(x)).join(m.every(x=>U[x])?' ':'<br>')}${m.length>3?' …':''}</em></span>`}</span>`}</span></button>`}).join('')}</div>
   <div class="pave"></div><div class="road"></div></section>
-  <div class="in">${todayCard(c,n)}
+  <div class="in">${todayCard(c,n)}${c?quick():''}
   <div id="offcard">${OFF.card()}</div>
   ${daily()}
-  ${r.length?`<section class="sec"><h2>这 ${r.length} 个词你现在就能读</h2><p class="soft small">先自己读出来，再点一下看意思。</p><div class="words">${picks.map(w=>word(w,true)).join('')}</div>${r.length>4?'<button class="txt" data-act="shuffle">换一批</button>':''}</section>`:''}</div>`}
+  ${r.length?`<section class="sec"><h2>这 ${r.length} 个词你现在就能读</h2><p class="soft small">先自己读出来，再点一下看意思、听发音。</p><div class="words">${picks.map(w=>word(w,true)).join('')}</div>${r.length>4?'<button class="txt" data-act="shuffle">换一批</button>':''}</section>`:''}</div>`}
 /* 每日一句：按本地日期轮换，可以往前往后翻 */
 let shift=0,work='';
 const WORKS=[...FAV,...new Set(LINES.map(l=>l[2]).filter(x=>!FAV.includes(x)))];
@@ -162,7 +164,7 @@ function daily(){
 const turnLine=n=>{shift=n;hush();$('#daily').outerHTML=daily()};
 function word(w,hide){
   const ok=can(w.need);
-  return `<button class="word ${ok?'':'no'}" data-word="${w.i}" data-h="${hide?1:0}"><span class="ja" lang="ja">${spell(w.k)}</span><span>${hide?'<span class="hide">点开看意思</span>':mean(w,ok)}</span></button>`}
+  return `<button class="word ${ok?'':'no'} ${file(w.k)?'snd':''}" data-word="${w.i}" data-h="${hide?1:0}"><span class="ja" lang="ja">${spell(w.k)}</span><span>${hide?'<span class="hide">点开看意思、听发音</span>':mean(w,ok)}</span></button>`}
 const mean=(w,ok=true)=>`${esc(w.m)}${w.j?` <span class="ja" lang="ja" style="font-size:16px">${esc(w.j)}</span>`:''}<small>${ok?esc(w.r)+(w.n?'　'+esc(w.n):''):'还差 '+esc(miss(w.need).map(label).join('、'))}</small>`;
 
 const meter=(a,b,n)=>`<div class="mt"><div class="bar" role="progressbar" aria-label="${n}" aria-valuemin="0" aria-valuemax="${b}" aria-valuenow="${a}"><i style="width:${b?a/b*100:0}%"></i></div><span>${n} <b>${a}</b> / ${b}</span></div>`;
@@ -170,8 +172,8 @@ function shopSheet(i,v){
   cur=i;view=v||'words';
   const s=SHOPS[i],ws=WORDS.filter(w=>w.si===i).sort((a,b)=>miss(a.need).length-miss(b.need).length),ok=ws.filter(w=>can(w.need)).length,open=can(SIGN[i]);
   sheet(`<div class="dh" style="--s:${s[3]};--t:${s[4]}"><div><div class="sign" lang="ja">${esc(s[0])}</div>${esc(s[1])}</div><button data-act="close">关闭</button></div>
-  <div class="db"><div class="seg" role="group" aria-label="店内内容"><button data-view="words" aria-pressed="${view==='words'}">单词</button><button data-view="talk" aria-pressed="${view==='talk'}">${i===15?'报告句子':'开口说'}</button><button data-view="story" aria-pressed="${view==='story'}">背景故事</button></div>${view==='story'?langs()+story(i)+'</div>':view==='talk'?talk(i)+'</div>':`<p>${open?'':`招牌还差 <b class="ja" lang="ja">${esc(miss(SIGN[i]).map(label).join('、'))}</b>。`}店里 ${ws.length} 个词，你能读 ${ok} 个。${ok?'点一下显示意思。':''}</p>
-  ${miss(SIGN[i]).length?`<button class="big" data-act="learnshop" data-i="${i}">学这家招牌上的字</button>`:''}<div>${ws.map(w=>word(w,can(w.need))).join('')}</div></div>`}`)}
+  <div class="db"><div class="seg" role="group" aria-label="店内内容"><button data-view="words" aria-pressed="${view==='words'}">单词</button><button data-view="talk" aria-pressed="${view==='talk'}">${i===15?'报告句子':'开口说'}</button><button data-view="story" aria-pressed="${view==='story'}">背景故事</button></div>${view==='story'?langs()+story(i)+'</div>':view==='talk'?talk(i)+'</div>':`<p>${open?'':`招牌还差 <b class="ja" lang="ja">${esc(miss(SIGN[i]).map(label).join('、'))}</b>。`}店里 ${ws.length} 个词，你能读 ${ok} 个。${ws.length?'点一下看意思、听发音。':''}</p>
+  ${miss(SIGN[i]).length?`<button class="big" data-act="learnshop" data-i="${i}">学这家招牌上的字</button>`:''}<div>${ws.map(w=>word(w,can(w.need))).join('')}</div></div>`}`,()=>shopSheet(i,view))}
 /* ---------- 背景故事：中 / 日 / 英 ---------- */
 const LANG=[['zh','中文','zh-CN'],['ja','日本語','ja'],['en','English','en']];
 const HEAD={zh:['历史来源','俚语'],ja:['歴史[れきし]','スラング'],en:['History','Slang']};
@@ -185,26 +187,11 @@ const pid=(i,n)=>i+'.'+n,spoken=()=>Object.values(S.p).filter(x=>x.v).length,TOT
 function talk(i){return `<p>点“听发音”，跟着念出声。不看字也能说出来，就勾上“会说了”。</p>${TALK[i].map((p,n)=>{const ok=!!S.p[pid(i,n)]?.v,mine=p[0]==='你';
   return `<div class="line"><p class="soft small">${mine?'你说':p[0]==='报告'?'报告里会这样写':p[0]+'会说'}</p><p class="jl ja" lang="ja">${ruby(p[1])}</p><p>${esc(p[2])}</p><div class="acts">${sayBtn(plain(p[1]))}<button class="say ${ok?'got':''}" data-got="${pid(i,n)}" aria-pressed="${ok}">${ok?'✓ ':''}${mine?'会说了':p[0]==='报告'?'看懂了':'听懂了'}</button></div></div>`}).join('')}`}
 let view='words',cur=0;
-function sheet(h){dlg.innerHTML=h;if(!dlg.open)dlg.showModal();dlg.scrollTop=0;mountPad()}
-
-function chart(){
-  const c=cnt();
-  return `<div class="in page stack">${head(pick?'勾选会读的假名':'五十音')}
-  <p>${pick?'平假名和片假名都认得才勾。点左边的行名可以整行勾选，点错了再点一下取消。':`你会 <b>${c}</b> / 46 个，红色是会的。点任意一个看写法、笔顺和发音。`}</p>
-  <div class="grid">${ROWS.map(([n,ids])=>{ids=ids.split(' ');const real=ids.filter(x=>x!=='-');
-    return `<button class="rw" ${pick?`data-row="${real.join(' ')}"`:'disabled'}>${n}</button>`+ids.map(x=>x==='-'?'<span></span>':`<button class="${known(x)?'kn':''}" data-unit="${x}" ${pick?`aria-pressed="${known(x)}"`:''}><span class="ja" lang="ja">${U[x].h} ${U[x].k}</span><small>${x}</small></button>`).join('')}).join('')}</div>
-  <div><h2>拼读规则</h2><div class="rules">${RULES.map(r=>`<button class="${known(r[0])?'kn':''}" data-unit="${r[0]}"><span class="ja" lang="ja">${r[1]}</span><span>${r[2]}</span></button>`).join('')}</div></div>
-  ${pick?`<button class="big stickydone" data-act="donepick">选好了，去看商店街（${c} 个）</button>`:`<button class="big" data-act="learnkana">学新的假名</button><button class="big alt" data-act="handkana">手写练习</button><button class="big alt" data-act="pick">批量勾选已经会的</button>`}</div>`}
-function unitSheet(id){
-  const k=known(id),u=U[id],r=R[id],ws=WORDS.filter(w=>w.need.includes(id));
-  ws.sort((a,b)=>miss(a.need).length-miss(b.need).length);
-  const tips=u?TIPS.filter(t=>[...t[0]].some(c=>c===u.h||c===u.k)):[];
-  sheet(`<div class="dh"><h2>${u?id:esc(r.name)}</h2><button data-act="close">关闭</button></div><div class="db">${card(id)}
-  ${tips.length?`<div><h3>别认错</h3>${tips.map(t=>`<p><b class="ja" lang="ja">${[...t[0]].join(' ')}</b>　${t[1]}</p>`).join('')}</div>`:''}
-  ${u?`<div class="acts"><button class="say" data-hand="${u.h}">写 ${u.h}</button><button class="say" data-hand="${u.k}">写 ${u.k}</button></div>`:''}
-  <button class="big ${k?'alt':''}" data-act="toggle" data-id="${id}">${k?'改成“还不会”':'我会了'}</button>
-  <div><h3>用到它的词</h3>${ws.slice(0,6).map(w=>word(w)).join('')}</div></div>`)}
-function card(id){const u=U[id],r=R[id];
-  return u?`<div class="face"><div class="pair"><div><div class="g ja" lang="ja">${u.h}</div><span class="soft small">平假名，来自“${u.oh}”</span></div><div><div class="g ja" lang="ja">${u.k}</div><span class="soft small">片假名，来自“${u.ok}”</span></div></div><div class="rom">${id}</div>${id==='wo'?'<p class="small">现在发音和 お 一样，读 o</p>':''}${sayBtn(u.h)}</div>`
-  :`<div class="face"><div class="wd ja" lang="ja" style="--n:6">${r.ex}</div><p style="max-width:32em">${r.how}</p></div>`}
-
+/* again 是重新画这一张的函数。从一张里点开另一张时，左上角有返回 */
+let shNow=null,shPend=null,shStack=[];
+function sheet(h,again=null){
+  if(!dlg.open)shStack=[];else if(shPend)shStack.push(shPend);shPend=null;shNow=again;
+  dlg.innerHTML=h;if(shStack.length)$('.dh',dlg)?.insertAdjacentHTML('afterbegin','<button data-act="shback">‹ 返回</button>');
+  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;mountPad()}
+const shPush=()=>{shPend=dlg.open&&shNow?[shNow,dlg.scrollTop]:null};
+const shBack=()=>{const x=shStack.pop();if(!x)return dlg.close();hush();shPend=null;x[0]();dlg.scrollTop=x[1]};

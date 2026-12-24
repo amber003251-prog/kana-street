@@ -1,7 +1,7 @@
 'use strict';
 /* 点击、键盘、备份恢复，最后画首页 */
 let armed=0;
-dlg.addEventListener('close',()=>{hush();if(!page||page.p==='scenes'||page.p==='group'||page.p==='level'){const y=scrollY,x=$('.street')?.scrollLeft;render();if(x!=null)$('.street').scrollLeft=x;scrollTo(0,y)}});
+dlg.addEventListener('close',()=>{hush();shStack=[];shNow=shPend=null;if(!page||page.p==='chart'||page.p==='scenes'||page.p==='group'||page.p==='level'){const y=scrollY,x=$('.street')?.scrollLeft;render();if(x!=null)$('.street').scrollLeft=x;scrollTo(0,y)}});
 const setv=(k,v)=>{S[k]=v;S.nt=Date.now();save()};
 const stay=()=>{const y=scrollY;render();scrollTo(0,y)};
 document.addEventListener('click',e=>{
@@ -16,12 +16,22 @@ document.addEventListener('click',e=>{
   else if(d.got){S.p[d.got]={v:S.p[d.got]?.v?0:1,t:Date.now()};save();const y=dlg.scrollTop;shopSheet(cur,'talk');dlg.scrollTop=y;$(`[data-got="${d.got}"]`)?.focus({preventScroll:true})}
   else if(d.lang){setv('l',d.lang);const y=dlg.scrollTop;if(page?.p==='tales')stay();if(dlg.open){shopSheet(cur,'story');dlg.scrollTop=y}$((dlg.open?'dialog ':'#app ')+`[data-lang="${d.lang}"]`)?.focus({preventScroll:true})}
   else if(d.star){S.f[d.star]={v:S.f[d.star]?.v?0:1,t:Date.now()};save();const on=S.f[d.star].v;b.textContent=on?'★':'☆';b.setAttribute('aria-pressed',!!on);b.setAttribute('aria-label',on?'取消收藏':'收藏');toast(on?'已收藏，在“词典”里的收藏能找到。':'已取消收藏。')}
-  else if(d.word){const w=WORDS[+d.word];if(d.h==='1'){d.h='0';b.lastElementChild.innerHTML=mean(w)}if(can(w.need))say(w.k)}
+  else if(d.dk){dkTap(d.dk)}
+  else if(d.dkmv)dkMove(+d.dkmv);
+  else if(d.nav){unitSheet(d.nav);if(U[d.nav])say(U[d.nav].h,$('.say',dlg));else hush()}
+  else if(d.begin1)begin('one',d.begin1);
+  else if(d.cm){cm=d.cm;hush();render();scrollTo(0,0);$(`[data-cm="${d.cm}"]`)?.focus({preventScroll:true})}
+  else if(d.rg){rgToggle([d.rg]);redraw(`[data-rg="${d.rg}"]`)}
+  else if(d.rgrow){rgToggle(d.rgrow.split(' '));redraw(`[data-rgrow="${d.rgrow}"]`)}
+  else if(d.rt){RG.t=RT.map(x=>x[0]).filter(x=>x===d.rt?!RG.t.includes(x):RG.t.includes(x));rgSave();redraw(`[data-rt="${d.rt}"]`)}
+  else if(d.rk){RG[d.rk]=d.rk==='n'?+d.v:d.v;rgSave();redraw(`[data-rk="${d.rk}"][data-v="${d.v}"]`)}
+  else if(d.rq){rgQuick(d.rq);redraw(`[data-rq="${d.rq}"]`)}
+  else if(d.word){const w=WORDS[+d.word];if(d.h==='1'){d.h='0';b.lastElementChild.innerHTML=mean(w)}say(w.k,b)}
   else if(d.row){const ids=d.row.split(' '),v=!ids.every(known);ids.forEach(x=>known(x)!==v&&setKnown(x,v));save();stay()}
-  else if(d.unit){if(pick&&!dlg.open){setKnown(d.unit,!known(d.unit));save();stay();$(`[data-unit="${d.unit}"]`)?.focus({preventScroll:true})}else unitSheet(d.unit)}
-  else if(d.hand)handSheet(d.hand);
-  else if(d.kanji)kanjiSheet(d.kanji);
-  else if(d.item)itemSheet(d.item);
+  else if(d.unit){if(cm==='mark'&&page?.p==='chart'&&!dlg.open){setKnown(d.unit,!known(d.unit));save();stay();$(`[data-unit="${d.unit}"]`)?.focus({preventScroll:true})}else{shPush();unitSheet(d.unit);if(U[d.unit])say(U[d.unit].h,$('.say',dlg))}}
+  else if(d.hand){shPush();handSheet(d.hand)}
+  else if(d.kanji){shPush();kanjiSheet(d.kanji)}
+  else if(d.item){shPush();itemSheet(d.item)}
   else if(d.pad)padAct(d.pad);
   else if(d.set){setv(d.set,+d.v);stay();$(`[data-set="${d.set}"][data-v="${d.v}"]`)?.focus({preventScroll:true})}
   else if(d.lv){setv('lv',+d.lv);stay();toast(`今天的练习会从 N${d.lv} 里出新词。`)}
@@ -40,12 +50,13 @@ document.addEventListener('click',e=>{
   else if(d.un!=null)untile(+d.un);
   else if(d.o)answer(+d.o);
   else if(d.act)({
-    close:()=>dlg.close(),pick:()=>{go('course',{p:'chart'});pick=true;render()},
-    back:()=>{const y=page?.back?.y||0;if(page?.p==='chart'&&pick){pick=false}back();scrollTo(0,y)},retry:render,
-    donepick:()=>{pick=false;picks=null;go('street')},
+    close:()=>dlg.close(),shback:shBack,pick:()=>{open({p:'chart'});cm='mark';render()},range:()=>{ses=null;if(page?.p==='ses')page=null;open({p:'chart'});cm='test';render()},
+    toset:()=>$('#rset').scrollIntoView({behavior:'smooth',block:'start'}),startrange:()=>begin('range',{g:rgGlyphs(),t:[...RG.t],n:RG.n}),wrongrange:()=>begin('range',{g:ses.wg,t:ses.arg.t,n:0}),markall:()=>{d.ids.split(',').forEach(x=>setKnown(x,1));save();picks=null;stay();toast('标记好了。')},dunno,skipnew:skipNew,
+    back:()=>{const y=page?.back?.y||0;back();scrollTo(0,y)},retry:render,
+    donepick:()=>{picks=null;go('street')},
     learn:()=>{if(!cnt()&&!S.n)S.n=3;ses=null;begin('day')},learnkana:()=>{const p=plan(S.n||3);p.length?begin('kana',p):begin('review')},handkana:()=>begin('write'),again:()=>begin(ses?.kind||'day',ses?.kind==='kana'?undefined:ses?.arg),
     learnshop:()=>{dlg.close();begin('kana',miss(SIGN[+d.i]).slice(0,5))},resume,reexam,
-    toggle:()=>{setKnown(d.id,!known(d.id));save();dlg.close();stay()},
+    toggle:()=>{setKnown(d.id,!known(d.id));save();picks=null;const y=dlg.scrollTop;unitSheet(d.id);dlg.scrollTop=y},
     prevline:()=>turnLine(shift-1),nextline:()=>turnLine(shift+1),today:()=>{work='';turnLine(0)},
     shuffle:()=>{picks=null;stay()},
     next,quit:()=>{clearTimeout(adv);keepSes();picks=null;go('street');toast('已经存好，回来可以接着练。')},tostreet:()=>{ses=null;picks=null;go('street')},

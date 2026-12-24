@@ -5,7 +5,7 @@ import glob,hashlib,json,os,re,subprocess,sys
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 rd=lambda p:open(p,encoding='utf-8').read()
 h=lambda p:hashlib.sha256(open(p,'rb').read()).hexdigest()[:10]
-JS=['app','study','hand','course','events','off','packs','audio','data','stories','talk','lines']
+JS=['app','study','hand','course','chart','events','off','packs','audio','data','stories','talk','lines']
 FONTS=['ZenMaruGothic-Medium','KleeOne-SemiBold','ShipporiMincho-Bold']
 if '--fonts' in sys.argv:
     src=sys.argv[sys.argv.index('--fonts')+1]

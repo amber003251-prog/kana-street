@@ -14,7 +14,7 @@
 @font-face{font-family:"Shippori Mincho";font-weight:700;font-display:swap;src:url(fonts/ShipporiMincho-Bold.woff2) format("woff2")}
 .sec.off{background:var(--field);border-radius:14px;padding:16px;margin-top:20px;display:grid;gap:10px}.off progress{width:100%;height:10px;accent-color:var(--red)}.warn{color:var(--mark);font-weight:600}
 textarea{width:100%;font:16px/1.4 ui-monospace,Menlo,monospace;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;word-break:break-all}a{color:var(--mark)}button[data-off=backup],button[data-off=restore]{background:var(--field)}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1620);--ink:light-dark(#1f1a1a,#f7efee);--soft:light-dark(#6a5f5f,#bcaeb4);--line:light-dark(#e5dcda,#43363f);--field:light-dark(#fbeeea,#2d212c);--red:light-dark(#cf2118,#e8493f);--redink:#fff;--mark:light-dark(#cf2118,#ff8f85);--sky:light-dark(#8ad2ea,#4a3059);--far:light-dark(#b9e4f1,#5d3f6c);--mid:light-dark(#6fbcd8,#3b2648);--road:light-dark(#5b5a60,#2a2530);--tile:#f3c331;--ok:light-dark(#1b7a43,#7fd6a0);--glass:light-dark(#fff3cf,#ffe3a1)}
+:root{color-scheme:light dark;--spk:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 9v6h4l6 5V4L7 9z'/%3E%3Cpath d='M16 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");--bg:light-dark(#fff,#1d1620);--ink:light-dark(#1f1a1a,#f7efee);--soft:light-dark(#6a5f5f,#bcaeb4);--line:light-dark(#e5dcda,#43363f);--field:light-dark(#fbeeea,#2d212c);--red:light-dark(#cf2118,#e8493f);--redink:#fff;--mark:light-dark(#cf2118,#ff8f85);--sky:light-dark(#8ad2ea,#4a3059);--far:light-dark(#b9e4f1,#5d3f6c);--mid:light-dark(#6fbcd8,#3b2648);--road:light-dark(#5b5a60,#2a2530);--tile:#f3c331;--ok:light-dark(#1b7a43,#7fd6a0);--glass:light-dark(#fff3cf,#ffe3a1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -74,7 +74,7 @@ nav button[aria-current=page]{color:var(--mark);border-color:var(--red)}
 .word .ja{font-size:23px;line-height:1.2;flex:0 0 46%}
 .word>span:last-child{flex:1;font-size:15px;line-height:1.4}
 .word small{display:block;color:var(--soft);font-size:13.5px}
-.word.no .ja{color:var(--soft)}
+.word.no{color:inherit}.word.no .ja{color:var(--soft)}
 .word u{text-decoration:none;color:var(--mark)}
 .hide{color:var(--soft)}
 .bar{height:12px;border-radius:6px;background:var(--field);overflow:hidden}.bar i{display:block;height:100%;background:var(--red);border-radius:6px;transition:width .3s}
@@ -133,6 +133,22 @@ input#dq{width:100%;font:inherit;font-size:18px;min-height:52px;border:2px solid
 .cred p{margin-bottom:8px}.score{font-size:22px}.score b{font-size:56px;line-height:1.1;color:var(--mark)}.ex{align-content:start;grid-template-rows:auto 1fr auto}.grow{flex:1}#exclock{font-variant-numeric:tabular-nums}
 #toast{position:fixed;z-index:20;left:50%;translate:-50% 0;bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 18px;max-width:min(90vw,460px);width:max-content;font-size:15px}
 .tale .chip+span{flex:1}.dh h2 small{font-size:15px;font-weight:400}.dh .star{color:inherit}
+/* 小喇叭：有它就能点出声，没有就不会 */
+.say[data-say]{display:inline-flex;align-items:center;gap:7px;padding-left:13px}
+.say[data-say]::before,.word.snd::after,.dkm.snd::before{content:"";flex:none;width:21px;height:21px;background:var(--mark);-webkit-mask:var(--spk) center/contain no-repeat;mask:var(--spk) center/contain no-repeat}
+.say.ico[data-say],.rw2 .say.ico[data-say]{width:44px;height:44px;padding:0;justify-content:center}
+.say.on,.word.on,.dkm.on{outline:3px solid var(--mark);outline-offset:-1px}.ld{animation:ld .7s infinite alternate}@keyframes ld{to{opacity:.35}}
+.word.on{border-radius:10px}
+.rw2>button:first-child::after,.tale::after{content:"›";color:var(--soft);font-size:22px;flex:none}
+.tests .grid button{min-height:54px}.gobar>div{display:flex;align-items:center;gap:12px}.gobar>div p{flex:1}.gobar .txt{flex:none;padding:0 4px}.stickydone.gobar{background:var(--bg);border-top:1px solid var(--line);margin-inline:-18px;padding:8px 18px 10px;display:grid;gap:4px;bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+/* 五十音 */
+.grid.y3{grid-template-columns:44px repeat(3,minmax(0,1fr))}.grid.y3 .ja{font-size:20px}
+.grid span.rw{display:grid;place-items:center}.grid [aria-current]{outline:3px solid var(--ink);outline-offset:-3px}
+.tgl{background:var(--field);border-radius:12px;min-height:50px;font-weight:600}.tgl[aria-pressed=true]{background:var(--red);color:var(--redink)}
+.looks{padding-bottom:76px}
+.dock{position:fixed;z-index:5;left:0;right:0;bottom:calc(61px + env(safe-area-inset-bottom,0px));margin:auto;max-width:760px;display:grid;grid-template-columns:48px 1fr 48px 74px;gap:8px;align-items:center;background:var(--bg);border-top:1px solid var(--line);box-shadow:0 -6px 18px #0002;padding:9px 14px}
+.dock button{background:var(--field);border-radius:12px;min-height:54px;font-size:24px}.dock .dkm{display:flex;align-items:center;justify-content:center;gap:10px;font-size:20px;white-space:nowrap}.dock .dkm .ja{font-size:27px}.dock .dkd{font-size:16px;font-weight:600}
+.tog small{display:block;color:var(--soft);font-size:13.5px}.quick{margin-top:16px}.quick .tile{padding:12px 14px}.quick .tile b{font-size:17px}
 /* 练习 */
 .page{padding-top:calc(24px + env(safe-area-inset-top,0px))}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--field);border-radius:12px;padding:4px}
@@ -194,5 +210,6 @@ dialog::backdrop{background:#0008}
 <script src="study.js"></script>
 <script src="hand.js"></script>
 <script src="course.js"></script>
+<script src="chart.js"></script>
 <script src="events.js"></script>
 </body></html>

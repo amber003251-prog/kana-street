@@ -49,12 +49,12 @@ function courseCard(id,small){
   return `<div class="cc"><div class="cct"><div><h2 class="jp wdt" lang="ja">${esc(w[0])}</h2><p class="jp rd" lang="ja">${w[0]!==w[1]?esc(w[1]):''}${roma(w[1])}</p></div>${star(id)}</div><p class="lt">${esc(w[3])}</p><p class="soft small">${w[2].split('·').map(x=>POSN[x]||x).join('、')}</p>${clipBtn(`${a}w-${c.i}`)}
   ${w[4]?`<div class="exs"><p class="jl jp" lang="ja">${ruby(w[4])}</p><p ${w[6]?'lang="en"':''}>${esc(w[5])}</p>${clipBtn(`${a}x-${c.i}`,'听例句')}</div>`:''}
   ${small?'':`${conjOK(w)?conjTable(w):''}${ks.length?`<div class="acts">${ks.map(k=>`<button class="say f" data-kanji="${k}">${k}</button>`).join('')}</div>`:''}`}</div>`}
-function itemSheet(id){const go=()=>{const m=['还没学','学过','记牢了'][lvl(id)],e=S.c[id];sheet(`<div class="dh"><b>N${cid(id).n} ${cid(id).k==='w'?'单词':'语法'}</b><button data-act="close">关闭</button></div><div class="db">${courseCard(id)}<p class="soft small">${m}${e&&norm(e).due>Date.now()?`，下次复习 ${new Date(norm(e).due).getMonth()+1} 月 ${new Date(norm(e).due).getDate()} 日`:''}</p><button class="big alt" data-begin="set" data-ids="${id}">练这一条</button></div>`)};item(id)?go():lv(cid(id).n).then(go).catch(()=>toast('没打开，联网后再试一次。'))}
+function itemSheet(id){const go=()=>{const m=['还没学','学过','记牢了'][lvl(id)],e=S.c[id];sheet(`<div class="dh"><b>N${cid(id).n} ${cid(id).k==='w'?'单词':'语法'}</b><button data-act="close">关闭</button></div><div class="db">${courseCard(id)}<p class="soft small">${m}${e&&norm(e).due>Date.now()?`，下次复习 ${new Date(norm(e).due).getMonth()+1} 月 ${new Date(norm(e).due).getDate()} 日`:''}</p><button class="big alt" data-begin="set" data-ids="${id}">练这一条</button></div>`,()=>itemSheet(id))};item(id)?go():lv(cid(id).n).then(go).catch(()=>toast('没打开，联网后再试一次。'))}
 async function kanjiSheet(k){
   try{await Promise.all(LV.map(lk));await Promise.all([5,4].map(lv))}catch{toast('没打开，联网后再试一次。');return}
   let e=null,n=0;for(n of LV){e=KS[n].k.find(x=>x[0]===k);if(e)break}
   const ws=[];for(const l of LV)DATA[l]?.w.forEach((w,i)=>w&&w[0].includes(k)&&ws.length<12&&ws.push(`n${l}w${i}`));
-  sheet(`<div class="dh"><h2><span class="jp" lang="ja">${k}</span>${e?.[3]?`　<small>简体 ${e[3]}</small>`:''}</h2><span>${star('j:'+k)}<button data-act="close">关闭</button></span></div><div class="db">${e?`<p><span class="tag">音读</span> <span class="jp" lang="ja">${esc(e[1]||'无')}</span></p><p><span class="tag">训读</span> <span class="jp" lang="ja">${esc((e[2]||'无').replace(/\./g,'·'))}</span></p>`:''}<div id="pad" data-ch="${k}" data-mode="watch"></div>${ws.length?`<h3>用到它的词</h3><div>${ws.map(x=>row(x)).join('')}</div>`:''}<p class="soft small">音读是从中文来的读音，多用在两个字的词里。训读是日语原有的读音，点后面是写在外面的假名。</p></div>`,true)}
+  sheet(`<div class="dh"><h2><span class="jp" lang="ja">${k}</span>${e?.[3]?`　<small>简体 ${e[3]}</small>`:''}</h2><span>${star('j:'+k)}<button data-act="close">关闭</button></span></div><div class="db">${e?`<p><span class="tag">音读</span> <span class="jp" lang="ja">${esc(e[1]||'无')}</span></p><p><span class="tag">训读</span> <span class="jp" lang="ja">${esc((e[2]||'无').replace(/\./g,'·'))}</span></p>`:''}<div id="pad" data-ch="${k}" data-mode="watch"></div>${ws.length?`<h3>用到它的词</h3><div>${ws.map(x=>row(x)).join('')}</div>`:''}<p class="soft small">音读是从中文来的读音，多用在两个字的词里。训读是日语原有的读音，点后面是写在外面的假名。</p></div>`,()=>kanjiSheet(k))}
 
 /* ---------- 动词、形容词变形 ---------- */
 const kind=w=>{const p=w[2].split('·');return p.includes('动一')?1:p.includes('动二')?2:p.includes('动三')||/する$/.test(w[1])?3:p.includes('い形')&&/い$/.test(w[1])?4:p.includes('な形')?5:0};
@@ -219,7 +219,7 @@ function drill(){
   const B=(k,t,s,a='begin')=>`<button class="tile" data-${a}="${k}"><b>${t}</b><span>${s}</span></button>`;
   return `<div class="in page stack"><h1>练习</h1>${goalBar()}
   ${h?`<button class="big" data-act="resume">接着上次练，还剩 ${h.q.length-h.i-(h.ans?1:0)} 题</button>`:''}<button class="big ${h?'alt':''}" data-act="learn">开始今天的一轮</button>
-  <div class="tiles2">${B('review',`复习${d?`（${d}）`:''}`,d?'快忘的都在这里':'现在没有到期的')}${B('wrong',`错题本${bad?`（${bad}）`:''}`,bad?'只练错过的':'现在没有错题')}
+  <div class="tiles2">${B('range','自己选范围','挑哪几行、怎么考，都能选','act')}${B('review',`复习${d?`（${d}）`:''}`,d?'快忘的都在这里':'现在没有到期的')}${B('wrong',`错题本${bad?`（${bad}）`:''}`,bad?'只练错过的':'现在没有错题')}
   ${B('write','默写假名','用手指写，按笔顺判断')}${B('listen','听力选择','听声音选字或意思')}${B('spell','拼写单词','点字块拼出读音')}${B('shadow','跟读','录下来和原声对比','go')}${B('scenes','对话扮演','店员开口，你来接','go')}${B('refs','动词变形','选出对的变形','go')}</div>
   ${wk.length?`<div class="sec"><h2>最近容易错的假名</h2><div class="glyphs">${wk.map(g=>`<button class="ja" lang="ja" data-unit="${G[g].id}">${g}</button>`).join('')}</div></div>`:''}</div>`}
 

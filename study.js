@@ -144,12 +144,14 @@ async function build(kind,arg){
   if(kind==='write'){if(!KANA_S)KANA_S=await fetchJSON('d/kana.json');const s=seen().filter(g=>G[g]).sort((a,b)=>(S.h[a]?.t||0)-(S.h[b]?.t||0));rev.push(...s.slice(0,10).map(g=>qGlyph(g,'write')))}
   if(kind==='listen'){const s=shuf(seen().filter(g=>G[g]&&G[g].id!=='wo')),ws=shuf(readable()),c=shuf(Object.keys(S.c).filter(x=>x[2]==='w')).slice(0,6);await loadFor(c);rev.push(...s.slice(0,c.length?4:8).map(g=>qGlyph(g,'hear')),...ws.slice(0,5).map(w=>qWord(w,'listen')),...c.map(x=>qCourse(x,'wl')))}
   if(kind==='spell'){const ws=shuf(readable().filter(w=>[...w.k].length>1)),c=shuf(Object.keys(S.c).filter(x=>x[2]==='w')).slice(0,6);await loadFor(c);rev.push(...ws.slice(0,12-c.length).map(w=>qWord(w,'spell')),...c.map(x=>qCourse(x,'ws')))}
+  if(kind==='one'){nw=[arg];intro(arg)}
+  if(kind==='range'){if(arg.t.includes('write')&&!KANA_S)KANA_S=await fetchJSON('d/kana.json').catch(()=>null);rev.push(...rangeQs(arg))}
   cw.forEach(introC);
   if(kind==='day'&&q.length+later.length+rev.length<10){const h=new Set(rev.map(x=>x.key));rev.push(...seen().filter(g=>!h.has(g)).sort((a,b)=>S.g[a].b-S.g[b].b||Math.random()-.5).slice(0,10-rev.length).map(g2q))}
   q.push(...shuf([...later,...rev].filter(Boolean)));
   const Q=q.filter(Boolean);
   if(!Q.length){toast(kind==='wrong'?'现在没有错题。':kind==='write'||kind==='listen'||kind==='spell'?'先学几个假名，这里就有题了。':'现在没有要练的。可以去课程里学新的。');return}
-  ses={kind,arg,q:Q,i:0,nw,cw,pass:{},right:0,total:0,wrong:[],before:SIGN.map(can),rb:readable().length,ans:null,done:false,at:Date.now()};
+  ses={kind,arg,q:Q,i:0,nw,cw,pass:{},right:0,total:0,wrong:[],wg:[],before:SIGN.map(can),rb:readable().length,ans:null,done:false,at:Date.now()};
   dlg.open&&dlg.close();keepSes();showSes()}
 function showSes(){go('drill',{p:'ses',back:null});voiceNow()}
 const keepSes=()=>{try{ses&&!ses.done?localStorage.setItem(SES,JSON.stringify({...ses,at:Date.now()})):localStorage.removeItem(SES)}catch{}};
@@ -170,15 +172,15 @@ function gap(t,a,fill){ // 例句里挖空：在去掉注音的位置上找
 function qFace(q,a){
   const isW=q.key.startsWith('w:'),L=Math.max(4,[...q.show].length);
   if(q.f==='hear'&&!a)return sayBtn(q.key.startsWith('c:')?clipOf(q):q.show,'再听一遍');
-  if(q.f==='hear'&&!isW&&!q.key.startsWith('c:'))return`<div class="g ja" lang="ja">${q.key}</div>`;
-  if(q.f==='rom')return`<div class="g" style="font-weight:800;font-size:72px">${q.show}</div>`;
+  if(q.f==='hear'&&!isW&&!q.key.startsWith('c:'))return`<div class="g ja" lang="ja">${q.snd||q.key}</div>`;
+  if(q.f==='rom')return`<div class="g" style="font-weight:800;font-size:72px">${q.show}</div>${a?`<div class="ja" lang="ja" style="font-size:34px">${q.a}</div>`:''}`;
   if(q.f==='gap')return`<p class="jl jp" lang="ja">${gap(q.show,q.a,!!a)}</p><p class="soft">${esc(q.zh)}</p>`;
   if(q.f==='zh')return`<div class="zhq">${esc(q.show)}</div>`;
   if(q.f==='jp'||q.key.startsWith('c:'))return`<div class="wd jp" lang="ja" style="--n:${L}">${esc(q.show)}</div>`;
-  if(isW||q.type==='rule')return`<div class="wd ${q.f==='hear'?'sign':q.f}" lang="ja" style="--n:${L}">${esc(q.show)}</div>`;
+  if((isW||q.type==='rule')&&!(q.snd&&[...q.show].length<2))return`<div class="wd ${q.f==='hear'?'sign':q.f}" lang="ja" style="--n:${L}">${esc(q.show)}</div>`;
   return`<div class="g ${q.f}" lang="ja">${q.show}</div>`}
 const clipOf=q=>{const c=cid(q.key.slice(2));return`@n${c.n}${c.k}-${c.i}`};
-const sndOf=q=>q.key.startsWith('c:')?clipOf(q):q.key.startsWith('w:')?WORDS[+q.key.slice(2)].k:q.type==='rule'?q.show:U[G[q.key].id].h;
+const sndOf=q=>q.snd?q.snd:q.key.startsWith('c:')?clipOf(q):q.key.startsWith('w:')?WORDS[+q.key.slice(2)].k:q.type==='rule'?q.show:U[G[q.key].id].h;
 function info(q){ // 答完以后显示的正确内容
   const m=mapOf(q);if(m==='w'){const w=WORDS[+q.key.slice(2)];return`<b class="ja" lang="ja">${esc(w.k)}</b> ${mean(w)}`}
   if(m==='c'){const w=item(q.key.slice(2)),c=cid(q.key.slice(2));return c.k==='w'?`<b class="jp" lang="ja">${esc(w[0])}</b>${w[0]!==w[1]?`　<span class="jp" lang="ja">${esc(w[1])}</span>`:''}${roma(w[1])}<br>${esc(w[3])}`:`<b class="jp" lang="ja">${esc(w[0])}</b>　${esc(w[1])}${w[6]?`<small>${esc(w[6])}</small>`:''}`}
@@ -186,10 +188,10 @@ function info(q){ // 答完以后显示的正确内容
 const roma=k=>can(need(k))?'':` <span class="soft">${esc(romaji(k))}</span>`;
 function quiz(){
   const q=ses.q[ses.i],pc=ses.i/ses.q.length*100,hd=`<div class="qh"><button class="txt" data-act="quit">先停下</button><div class="bar" role="progressbar" aria-label="本轮进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pc)}"><i style="width:${pc}%"></i></div><span class="soft small">${ses.i+1}/${ses.q.length}</span></div>`;
-  if(q.type==='intro')return `<div class="in quiz">${hd}<div class="stack" style="align-content:center"><h2>新的：${U[q.id]?q.id:esc(R[q.id].name)}</h2>${card(q.id)}</div><button class="big" data-act="next">马上练一下</button></div>`;
-  if(q.type==='cintro')return `<div class="in quiz">${hd}<div class="stack" style="align-content:center">${courseCard(q.id,true)}</div><button class="big" data-act="next">马上练一下</button></div>`;
-  const a=ses.ans,ctl=a?`<div class="fb" aria-live="polite"><p>${a.ok?mapOf(q)==='g'?'<b>对了。</b>':'<b class="okc">对了。</b> ':'<b class="no">不对。</b> '}${a.tip?esc(a.tip)+' ':''}${info(q)}</p>${a.auto?'':'<button class="big" data-act="next">继续</button>'}</div>`:'<div class="fb"></div>';
-  if(q.type==='write')return `<div class="in quiz">${hd}<div class="stack mid"><h2 class="ctr">${esc(q.ask)}</h2>${sayBtn(U[G[q.key].id].h)}<div id="pad" data-ch="${q.show}" data-mode="recall"></div>${a?'':'<button class="txt" data-act="giveup">想不起来，看写法</button>'}</div>${ctl}</div>`;
+  if(q.type==='intro')return `<div class="in quiz">${hd}<div class="stack" style="align-content:center"><h2>新的：${U[q.id]?q.id:esc(R[q.id].name)}</h2>${card(q.id)}</div><div class="stack"><button class="big" data-act="next">马上练一下</button><button class="txt" data-act="skipnew">先跳过这个</button></div></div>`;
+  if(q.type==='cintro')return `<div class="in quiz">${hd}<div class="stack" style="align-content:center">${courseCard(q.id,true)}</div><div class="stack"><button class="big" data-act="next">马上练一下</button><button class="txt" data-act="skipnew">先跳过这个</button></div></div>`;
+  const a=ses.ans,ctl=a?`<div class="fb" aria-live="polite"><p>${a.ok?mapOf(q)==='g'?'<b>对了。</b>':'<b class="okc">对了。</b> ':a.dk?'<b>答案是这个。</b> ':'<b class="no">不对。</b> '}${a.tip?esc(a.tip)+' ':''}${info(q)}</p>${a.auto?'':'<button class="big" data-act="next">继续</button>'}</div>`:`<div class="fb">${q.type==='write'?'':'<button class="txt" data-act="dunno">不知道，看答案</button>'}</div>`;
+  if(q.type==='write')return `<div class="in quiz">${hd}<div class="stack mid"><h2 class="ctr">${esc(q.ask)}</h2>${sayBtn(sndOf(q))}<div id="pad" data-ch="${q.show}" data-mode="recall"></div>${a?'':'<button class="txt" data-act="giveup">想不起来，看写法</button>'}</div>${ctl}</div>`;
   if(q.type==='spell'){const n=[...q.a].length;return `<div class="in quiz">${hd}<div class="face"><p class="soft">${q.ask}</p><div class="zhq">${esc(q.show)}</div>${q.kj?`<div class="jp kj" lang="ja">${esc(q.kj)}</div>`:''}<div class="slots jp" lang="ja">${[...Array(n)].map((_,i)=>`<button data-un="${i}" ${a||tiles[i]==null?'disabled':''} class="${a?(a.ok?'right':'bad'):''}">${tiles[i]==null?'':q.o[tiles[i]]}</button>`).join('')}</div>${a?sayBtn(sndOf(q)):''}</div>
     <div class="stack"><div class="tiles jp" lang="ja">${q.o.map((c,i)=>`<button data-tile="${i}" ${a||tiles.includes(i)?'disabled':''}>${c}</button>`).join('')}</div>${ctl}</div></div>`}
   return `<div class="in quiz">${hd}<div class="face"><p class="soft">${q.ask}</p>${qFace(q,a)}${a?sayBtn(sndOf(q)):''}</div>
@@ -198,27 +200,31 @@ let adv=0;
 function voiceNow(){const q=ses&&!ses.done&&!ses.ans&&page?.p==='ses'&&ses.q[ses.i];if(!q)return;
   if(q.type==='intro'){if(S.au&&U[q.id])say(U[q.id].h)}
   else if(q.type==='cintro'){if(S.au){const c=cid(q.id);clip(`n${c.n}${c.k}-${c.i}`)}}
-  else if(q.f==='hear'||(q.type==='write'&&S.au))say(q.type==='write'?U[G[q.key].id].h:q.key.startsWith('c:')?clipOf(q):q.show,$('.quiz .say'))}
+  else if(q.f==='hear'||(q.type==='write'&&S.au))say(q.type==='write'?sndOf(q):q.key.startsWith('c:')?clipOf(q):q.show,$('.quiz .say'))}
 function answer(i){
   const q=ses.q[ses.i];if(ses.ans||!q?.o||q.type==='spell'||i>=q.o.length)return;
   const ok=q.o[i]===q.a;let tip='';
   if(!ok&&mapOf(q)==='g'){
-    if(q.type==='rule')tip=q.show+' 读 '+q.a+'。'+R[q.key].how;
+    if(q.type==='rule')tip=q.snd?`${q.snd} 读 ${roOf(toH(q.snd))}。`:q.show+' 读 '+q.a+'。'+R[q.key].how;
     else{const ro=G[q.key].id,sc=G[q.key].sc,ans=q.type==='swap'?q.a:q.key,pickd=q.type==='read'?U[q.o[i]][sc]:q.o[i];
       const t=TIPS.find(t=>t[0].includes(ans)&&t[0].includes(pickd));
       tip=`${ans} 是 ${ro}，${pickd} 是 ${G[pickd].id}。`+(t?t[1]:'')}}
   else if(!ok&&mapOf(q)==='c'){const w=q.type==='wm'||q.type==='wl'?lvw(cid(q.key.slice(2)).n).find(x=>x&&x[3]===q.o[i]):q.type==='wj'?lvw(cid(q.key.slice(2)).n).find(x=>x&&x[0]===q.o[i]):null;if(w)tip=`你选的是 ${w[0]}（${w[3]}）。`}
   settle(ok,tip,i)}
-function settle(ok,tip,i=-1){
+function settle(ok,tip,i=-1,dk=false){
   const q=ses.q[ses.i],m=mapOf(q),id=m==='w'?WORDS[+q.key.slice(2)].k:idOf(q);
-  if(!q.again){ses.total++;if(ok)ses.right++;else if(!ses.wrong.includes(q.key))ses.wrong.push(q.key);bump(m,id,ok)}
+  if(!q.again){ses.total++;if(ok)ses.right++;else{if(!ses.wrong.includes(q.key))ses.wrong.push(q.key);if(q.g&&!(ses.wg||=[]).includes(q.g))ses.wg.push(q.g)}bump(m,id,ok)}
   tally();
   if(m==='g'&&ok){ses.pass[q.key]=1;const k=G[q.key]?.id||q.key;if(ses.nw.includes(k)&&!known(k)&&glyphs(k).every(g=>ses.pass[g]))S.k[k]={v:1,t:Date.now()}}
   if(!ok)ses.q.splice(Math.min(ses.q.length,ses.i+4),0,{...q,o:q.o&&shuf(q.o),again:1});
   const auto=ok&&m==='g'&&q.type!=='write';
-  ses.ans={i,ok,tip,auto};save();keepSes();render();
+  ses.ans={i,ok,tip,auto,dk};save();keepSes();render();
   if(S.au)say(sndOf(q));
   if(auto){clearTimeout(adv);adv=setTimeout(next,S.au?1000:650)}else $('.fb .big')?.focus({preventScroll:true})}
+/* 不会就直接看答案，过一会儿再考 */
+function dunno(){const q=ses.q[ses.i];if(ses.ans)return;const g=mapOf(q)==='g';settle(false,q.type==='spell'?`是 ${q.a}。`:g&&q.type!=='rule'?`${q.key} 读 ${G[q.key].id}。`:g?`${sndOf(q)} 读 ${q.snd?roOf(toH(q.snd)):q.a}。`:'',-1,true)}
+/* 跳过一个新内容：这一轮里关于它的题都拿掉 */
+function skipNew(){const id=ses.q[ses.i].id,ks=ses.q[ses.i].type==='intro'?glyphs(id):['c:'+id];ses.q=ses.q.filter((q,i)=>i<ses.i||(i>ses.i&&!ks.includes(q.key)));ses.nw=ses.nw.filter(x=>x!==id);ses.cw=(ses.cw||[]).filter(x=>x!==id);hush();if(ses.i>=ses.q.length)return ses.total?finish():(ses=null,keepSes(),back(),toast('已跳过。'));keepSes();render();scrollTo(0,0);voiceNow()}
 function next(){
   clearTimeout(adv);if(!ses||ses.done||page?.p!=='ses')return;ses.i++;ses.ans=null;tiles=[];
   if(ses.i>=ses.q.length)return finish();
@@ -229,16 +235,18 @@ function tile(i){const q=ses.q[ses.i];if(ses.ans)return;const n=[...q.a].length;
 function untile(i){tiles[i]=null;render()}
 function summary(){
   const nw=ses.nw.filter(known),r=readable().length,op=SIGN.map((s,i)=>can(s)&&!ses.before[i]?i:-1).filter(i=>i>=0),ws=WORDS.filter(w=>can(w.need)&&w.need.some(x=>nw.includes(x))),t=S.d[day()]||0,cw=(ses.cw||[]).filter(x=>item(x));
-  const wr=ses.wrong.map(k=>k.startsWith('w:')?WORDS[+k.slice(2)].k:k.startsWith('c:')?item(k.slice(2))?.[0]:G[k]?k:R[k]?.name).filter(Boolean);
+  const rg=ses.kind==='range',wg=ses.wg||[],mk=rg?BASE.filter(x=>!known(x)&&glyphs(x).every(g=>ses.arg.g.includes(g)&&!wg.includes(g)&&ses.q.some(q=>q.key===g))):[];
+  const wr=rg?wg:ses.wrong.map(k=>k.startsWith('w:')?WORDS[+k.slice(2)].k:k.startsWith('c:')?item(k.slice(2))?.[0]:G[k]?k:R[k]?.name).filter(Boolean);
   return `<div class="in page stack"><h1>${op.length?esc(SHOPS[op[0]][1])+'开门了':'这一轮完成'}</h1>
   <p>答对 ${ses.right} / ${ses.total} 题。${nw.length?`新学会 <b class="ja" lang="ja">${esc(nw.map(label).join('、'))}</b>。`:''}${r>ses.rb?`能读的单词多了 ${r-ses.rb} 个，现在有 ${r} 个。`:''}</p>
   ${goalBar()}
   ${wr.length?`<p>这次错的：<b class="jp" lang="ja">${esc(wr.join('、'))}</b>。已经记进错题本，过一会儿会再考你。</p>`:''}
-  <button class="big" data-act="tostreet">${op.length?'去看看新开的店':t>=S.q?'今天可以收工了':'回首页'}</button><button class="big alt" data-act="again">再来一轮</button>
+  ${rg?`${wg.length?`<button class="big" data-act="wrongrange">只练错的 ${wg.length} 个</button>`:''}${mk.length?`<button class="big alt" data-act="markall" data-ids="${mk.join()}">把全对的 ${mk.map(x=>U[x].h).join('、')} 标记成会的</button>`:''}<button class="big ${wg.length?'alt':''}" data-act="range">换个范围再考</button>`:''}<button class="big ${rg?'alt':''}" data-act="tostreet">${op.length?'去看看新开的店':t>=S.q?'今天可以收工了':'回首页'}</button><button class="big alt" data-act="again">再来一轮</button>
   ${cw.length?`<div class="sec"><h2>这轮新学的</h2>${cw.map(x=>row(x)).join('')}</div>`:''}
   ${ws.length?`<div class="sec"><h2>新解锁的词</h2><div class="words">${ws.slice(0,10).map(w=>word(w)).join('')}</div></div>`:''}</div>`}
 
 /* ---------- 首页的今日任务 ---------- */
+function quick(){const bad=weak().length+wrongIn('w').length+wrongIn('c').length;return `<div class="tiles2 quick"><button class="tile" data-go="chart"><b>五十音表</b><span>随便点，每个都会读</span></button><button class="tile" data-act="range"><b>自己选范围</b><span>想考哪几行就考哪几行</span></button><button class="tile" data-go="scenes"><b>旅行对话</b><span>店员开口，你来接</span></button><button class="tile" data-begin="wrong"><b>错题本${bad?`（${bad}）`:''}</b><span>${bad?'只练错过的':'现在没有错题'}</span></button></div>`}
 function goalBar(){const t=S.d[day()]||0,s=streak();return `<div class="goal"><div class="bar" role="progressbar" aria-label="今天的目标" aria-valuemin="0" aria-valuemax="${S.q}" aria-valuenow="${Math.min(t,S.q)}"><i style="width:${Math.min(100,t/S.q*100)}%"></i></div><span>今天 <b>${t}</b> / ${S.q} 题${t>=S.q?'，目标完成':''}</span><span>${s?`连续 <b>${s}</b> 天`:'今天开始第一天'}</span></div>`}
 function todayCard(c,n){
   if(!c)return `<section class="next"><h2>先告诉我你会哪些假名</h2><p>会读招牌上的字，那家店就会开门。勾完马上能看到你已经读得懂什么。</p><button class="big" data-act="pick">勾选我会的假名</button><button class="big alt" data-act="learn">从零开始学</button></section>`;
